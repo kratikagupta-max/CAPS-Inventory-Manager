@@ -1,0 +1,835 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAPS Inventory</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+.app{max-width:500px;margin:0 auto;padding:0 0 80px}
+.header{background:#1a1a1a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:16px;font-weight:600;letter-spacing:0.02em}
+.header span{font-size:12px;opacity:0.6}
+.tab-bar{display:flex;background:#fff;border-bottom:1px solid #e5e5e5;position:sticky;top:0;z-index:10}
+.tab{flex:1;padding:13px 8px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:#888;border-bottom:2px solid transparent;font-family:inherit;transition:all 0.15s}
+.tab.active{color:#1a1a1a;border-bottom:2px solid #1a1a1a}
+.section{display:none;padding:16px}.section.active{display:block}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid #e8e8e8}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px}
+.form-row{margin-bottom:12px}
+label{display:block;font-size:11px;font-weight:600;color:#888;margin-bottom:5px;letter-spacing:0.05em;text-transform:uppercase}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #e0e0e0;border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:#1a1a1a;outline:none;transition:border 0.15s}
+input:focus,select:focus,textarea:focus{border-color:#1a1a1a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;border-radius:8px;border:1.5px solid #e0e0e0;background:#fff;color:#1a1a1a;font-family:inherit;transition:all 0.15s;width:100%;margin-top:4px}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{background:#333}
+.btn-sm{padding:7px 12px;font-size:12px;width:auto;margin-top:0}
+.btn-danger{border-color:#f0a0a0;color:#c0392b;background:none}
+.btn-danger:hover{background:#fff5f5}
+.btn-warn{background:#fffbf0;border-color:#f0c070;color:#8a6000}
+.msg{border-radius:8px;padding:10px 14px;font-size:13px;margin-top:10px;display:none}
+.msg-success{background:#f0faf4;color:#1a7a40;border:1px solid #b0e0c0}
+.msg-error{background:#fff5f5;color:#c0392b;border:1px solid #f0b0b0}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px}
+.badge-out{background:#fff0ec;color:#c0392b}
+.badge-ret{background:#f0faf4;color:#1a7a40}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:12px;text-align:center}
+.stat-num{font-size:24px;font-weight:700}
+.stat-label{font-size:11px;color:#888;margin-top:2px}
+.admin-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.admin-tab{padding:7px 14px;font-size:12px;font-weight:600;border-radius:99px;border:1.5px solid #e0e0e0;background:#fff;cursor:pointer;color:#888;font-family:inherit;transition:all 0.15s}
+.admin-tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.admin-section{display:none}.admin-section.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px;font-weight:600;color:#888;border-bottom:1px solid #e8e8e8;font-size:11px;text-transform:uppercase;letter-spacing:0.04em}
+td{padding:10px 8px;border-bottom:1px solid #f0f0f0;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.lock-screen{text-align:center;padding:2rem 1rem}
+.lock-screen h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.lock-screen p{font-size:13px;color:#888;margin-bottom:20px}
+.pin-row{display:flex;gap:8px;max-width:300px;margin:0 auto}
+.pin-row input{flex:1}
+.stock-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.stock-row:last-child{border-bottom:none}
+.stock-qty.low{color:#c0392b}
+.stock-qty.ok{color:#1a7a40}
+.cat-label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.05em;padding:10px 0 6px;border-top:1px solid #f0f0f0;margin-top:4px}
+.cat-label:first-child{border-top:none;margin-top:0;padding-top:0}
+.alert-row{background:#fffbf0;border:1px solid #f0d080;border-radius:8px;padding:12px;margin-bottom:8px}
+.empty{text-align:center;padding:2rem;color:#aaa;font-size:13px}
+.loading{text-align:center;padding:1rem;color:#aaa;font-size:13px}
+.filter-row{display:flex;gap:8px;margin-bottom:12px}
+.filter-row select{flex:1}
+
+/* Multi-category item builder */
+.item-builder{border:1px solid #e8e8e8;border-radius:10px;overflow:hidden;margin-bottom:12px}
+.item-builder-header{background:#f8f8f8;padding:10px 14px;font-size:12px;font-weight:600;color:#666;display:flex;justify-content:space-between;align-items:center}
+.item-line{display:grid;grid-template-columns:1fr 1fr 70px 32px;gap:8px;padding:10px 14px;border-top:1px solid #f0f0f0;align-items:center}
+.item-line select,.item-line input{margin:0;padding:8px 10px;font-size:13px}
+.item-line-add{padding:10px 14px;border-top:1px solid #f0f0f0;background:#fafafa}
+.remove-btn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid #e0e0e0;background:#fff;cursor:pointer;font-size:18px;color:#999;flex-shrink:0}
+.remove-btn:hover{background:#f5f5f5;color:#c0392b}
+.cart-preview{background:#f8f8f8;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.cart-preview-title{font-weight:600;font-size:12px;color:#888;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em}
+.cart-item{display:flex;justify-content:space-between;padding:3px 0;color:#444}
+.cart-item span{color:#888;font-size:12px}
+.catalog-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0}
+.catalog-item:last-child{border-bottom:none}
+
+/* Return checklist */
+.ret-cat-group{border:1px solid #e8e8e8;border-radius:12px;overflow:hidden;margin-bottom:10px}
+.ret-cat-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#f8f8f8;cursor:pointer;user-select:none}
+.ret-cat-header:active{background:#f0f0f0}
+.ret-cat-title{font-size:13px;font-weight:600;color:#1a1a1a;display:flex;align-items:center;gap:8px}
+.ret-cat-count{font-size:11px;font-weight:600;background:#1a1a1a;color:#fff;border-radius:99px;padding:2px 7px}
+.ret-cat-count.zero{background:#e0e0e0;color:#888}
+.ret-cat-chevron{font-size:12px;color:#aaa;transition:transform 0.2s}
+.ret-cat-chevron.open{transform:rotate(180deg)}
+.ret-cat-body{display:none;border-top:1px solid #f0f0f0}
+.ret-cat-body.open{display:block}
+.ret-check-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #f5f5f5;cursor:pointer}
+.ret-check-row:last-child{border-bottom:none}
+.ret-check-row:active{background:#fafafa}
+.ret-check-box{width:20px;height:20px;border:2px solid #d0d0d0;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.ret-check-box.checked{background:#1a1a1a;border-color:#1a1a1a}
+.ret-check-box.checked::after{content:"✓";color:#fff;font-size:12px;font-weight:700}
+.ret-item-info{flex:1}
+.ret-item-name{font-size:13px;font-weight:500;color:#1a1a1a}
+.ret-item-sub{font-size:11px;color:#aaa;margin-top:2px}
+.ret-summary{background:#f0faf4;border:1px solid #b0e0c0;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.ret-summary-title{font-size:11px;font-weight:600;color:#1a7a40;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px}
+.ret-summary-item{font-size:13px;color:#1a1a1a;padding:3px 0;display:flex;justify-content:space-between}
+.ret-summary-item span{color:#888;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>CAPS Inventory</h1>
+    <span id="header-status">Loading...</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="showTab('checkout')">Checkout</button>
+    <button class="tab" onclick="showTab('return')">Return</button>
+    <button class="tab" onclick="showTab('admin')">Admin</button>
+  </div>
+
+  <!-- CHECKOUT -->
+  <div class="section active" id="tab-checkout">
+    <div class="card">
+      <div class="card-title">Check out items</div>
+      <div class="form-row">
+        <label>Your name</label>
+        <input type="text" id="co-name" placeholder="Enter your full name" />
+      </div>
+
+      <div class="form-row">
+        <label>Items — mix any category</label>
+        <div class="item-builder">
+          <div class="item-builder-header">
+            <span>Add items from any category</span>
+          </div>
+          <div id="co-lines"></div>
+          <div class="item-line-add">
+            <button class="btn btn-sm" onclick="addLine('co')">+ Add another item</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="co-cart" style="display:none">
+        <div class="cart-preview">
+          <div class="cart-preview-title">Summary</div>
+          <div id="co-cart-items"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Notes (optional)</label>
+        <input type="text" id="co-notes" placeholder="Any notes..." />
+      </div>
+      <button class="btn btn-primary" onclick="submitCheckout()">Submit checkout</button>
+      <button class="btn btn-warn" onclick="openAlertModal()" style="margin-top:8px">Report low / missing stock</button>
+      <div class="msg msg-success" id="co-success">Items checked out successfully!</div>
+      <div class="msg msg-error" id="co-err"></div>
+    </div>
+  </div>
+
+  <!-- RETURN -->
+  <div class="section" id="tab-return">
+    <div class="card">
+      <div class="card-title">Return items</div>
+      <div class="form-row">
+        <label>Your name</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="ret-name" placeholder="Enter your full name" style="flex:1" onkeydown="if(event.key==='Enter')lookupCheckouts()" />
+          <button class="btn btn-sm btn-primary" onclick="lookupCheckouts()" style="white-space:nowrap">Look up</button>
+        </div>
+      </div>
+      <div class="msg msg-error" id="ret-err"></div>
+    </div>
+
+    <div id="ret-results" style="display:none">
+      <div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.05em;padding:4px 2px 10px">Tick what you're returning</div>
+
+      <!-- Category accordion groups -->
+      <div id="ret-cat-groups"></div>
+
+      <div class="empty" id="ret-empty" style="display:none">No active checkouts found for this name.</div>
+
+      <!-- Summary + submit (hidden until ≥1 checked) -->
+      <div id="ret-submit-area" style="display:none">
+        <div class="ret-summary">
+          <div class="ret-summary-title">Returning</div>
+          <div id="ret-summary-list"></div>
+        </div>
+        <button class="btn btn-primary" onclick="submitSelectedReturn()">↩ Return selected items</button>
+        <div class="msg msg-success" id="ret-success" style="margin-top:8px">Items returned successfully!</div>
+        <div class="msg msg-error" id="ret-submit-err" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT MODAL -->
+  <div id="alert-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#fff;border-radius:16px;padding:20px;width:100%;max-width:400px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:14px">Report low / missing stock</div>
+      <div class="form-row"><label>Your name</label><input type="text" id="al-name" placeholder="Your name" /></div>
+      <div class="form-row">
+        <label>Category (optional)</label>
+        <select id="al-cat"><option value="">Select category</option><option>Stationery</option><option>Charts</option><option>Miscellaneous</option></select>
+      </div>
+      <div class="form-row"><label>Message</label><textarea id="al-msg" rows="3" placeholder="What's running low or missing?" style="resize:none"></textarea></div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="submitAlert()" style="flex:1">Send</button>
+        <button class="btn" onclick="closeAlertModal()" style="flex:1">Cancel</button>
+      </div>
+      <div class="msg msg-success" id="al-success">Report sent!</div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="section" id="tab-admin">
+    <div id="admin-lock">
+      <div class="card">
+        <div class="lock-screen">
+          <div style="font-size:40px;margin-bottom:12px">🔒</div>
+          <h3>Admin access</h3>
+          <p>Enter the password to manage inventory</p>
+          <div class="pin-row">
+            <input type="password" id="admin-pass" placeholder="Password" onkeydown="if(event.key==='Enter')unlockAdmin()" />
+            <button class="btn btn-primary btn-sm" onclick="unlockAdmin()">Enter</button>
+          </div>
+          <div class="msg msg-error" id="pass-err" style="max-width:300px;margin:10px auto 0">Wrong password.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="admin-dash" style="display:none">
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="showAdminTab('catalog')">Catalog</button>
+        <button class="admin-tab" onclick="showAdminTab('stock')">Stock</button>
+        <button class="admin-tab" onclick="showAdminTab('txns')">Transactions</button>
+        <button class="admin-tab" onclick="showAdminTab('alerts')">Alerts</button>
+      </div>
+
+      <!-- CATALOG -->
+      <div class="admin-section active" id="atab-catalog">
+        <div class="card">
+          <div class="card-title">Add item to catalog</div>
+          <div class="form-row">
+            <label>Category</label>
+            <select id="new-cat"><option value="Stationery">Stationery</option><option value="Charts">Charts</option><option value="Miscellaneous">Miscellaneous</option></select>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label>Item name</label><input type="text" id="new-name" placeholder="e.g. Blue pen" /></div>
+            <div style="width:80px"><label>Qty</label><input type="number" id="new-qty" value="10" min="0" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="addCatalogItem()" style="margin-top:12px">Add item</button>
+          <div class="msg msg-success" id="cat-success">Item added!</div>
+          <div class="msg msg-error" id="cat-err"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">All catalog items</div>
+          <div id="catalog-list"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- STOCK -->
+      <div class="admin-section" id="atab-stock">
+        <div class="stats" id="stock-stats"></div>
+        <div class="card">
+          <div class="card-title">Stock levels</div>
+          <div id="stock-list"><div class="loading">Loading...</div></div>
+        </div>
+      </div>
+
+      <!-- TRANSACTIONS -->
+      <div class="admin-section" id="atab-txns">
+        <div class="stats" id="txn-stats"></div>
+        <div class="card">
+          <div class="filter-row">
+            <select id="f-type" onchange="renderTxns()"><option value="">All types</option><option value="checkout">Checkout</option><option value="return">Return</option></select>
+            <select id="f-cat" onchange="renderTxns()"><option value="">All categories</option><option>Stationery</option><option>Charts</option><option>Miscellaneous</option></select>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Type</th><th>Person</th><th>Items</th><th>When</th></tr></thead>
+              <tbody id="txn-body"></tbody>
+            </table>
+            <div class="empty" id="txn-empty" style="display:none">No transactions yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERTS -->
+      <div class="admin-section" id="atab-alerts">
+        <div id="alerts-list"><div class="loading">Loading...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://kmtfdbpupqekdkofdipt.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImttdGZkYnB1cHFla2Rrb2ZkaXB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcyMDM1MDEsImV4cCI6MjA5Mjc3OTUwMX0.GdzFGLsxcfAElBsXmDVTDO2qKDD5DhJy_mB8rapfGds";
+const PASS = "admin123";
+let catalogCache = [];
+let txnsCache = [];
+
+async function sb(table, method="GET", body=null, params="") {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}${params}`, {
+    method,
+    headers: {
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY,
+      "Content-Type": "application/json",
+      "Prefer": method === "POST" ? "return=representation" : ""
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+  if (!res.ok) { const e = await res.text(); throw new Error(e); }
+  if (method === "DELETE" || res.status === 204) return true;
+  return res.json();
+}
+
+async function loadCatalog() {
+  catalogCache = await sb("catalog","GET",null,"?order=category,name");
+  document.getElementById("header-status").textContent = catalogCache.length + " items";
+}
+
+function showTab(name) {
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+  ["checkout","return","admin"].forEach((n,i) => { if(n===name) document.querySelectorAll(".tab")[i].classList.add("active"); });
+  // Reset return panel when navigating to it
+  if (name === "return") {
+    document.getElementById("ret-results").style.display = "none";
+    document.getElementById("ret-cat-groups").innerHTML = "";
+    document.getElementById("ret-empty").style.display = "none";
+    document.getElementById("ret-err").style.display = "none";
+    document.getElementById("ret-submit-area").style.display = "none";
+    allReturnItems = [];
+  }
+}
+
+function showAdminTab(name) {
+  document.querySelectorAll(".admin-section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".admin-tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("atab-"+name).classList.add("active");
+  ["catalog","stock","txns","alerts"].forEach((n,i) => { if(n===name) document.querySelectorAll(".admin-tab")[i].classList.add("active"); });
+  if(name==="catalog") renderCatalog();
+  if(name==="stock") renderStock();
+  if(name==="txns") loadTxns();
+  if(name==="alerts") renderAlerts();
+}
+
+function makeCatOptions() {
+  return `<option value="">Category</option><option value="Stationery">Stationery</option><option value="Charts">Charts</option><option value="Miscellaneous">Misc</option>`;
+}
+
+function makeItemOptions(cat) {
+  if (!cat) return `<option value="">Select item</option>`;
+  const items = catalogCache.filter(i => i.category === cat);
+  if (!items.length) return `<option value="">No items in catalog</option>`;
+  return `<option value="">Select item</option>` + items.map(it =>
+    `<option value="${it.id}" data-name="${it.name}" data-stock="${it.qty}">${it.name} (${it.qty} left)</option>`
+  ).join("");
+}
+
+function addLine(prefix) {
+  const container = document.getElementById(prefix+"-lines");
+  const div = document.createElement("div");
+  div.className = "item-line";
+
+  const catSel = document.createElement("select");
+  catSel.innerHTML = makeCatOptions();
+  catSel.onchange = function() {
+    itemSel.innerHTML = makeItemOptions(this.value);
+    updateCart(prefix);
+  };
+
+  const itemSel = document.createElement("select");
+  itemSel.innerHTML = `<option value="">Select item</option>`;
+  itemSel.onchange = () => updateCart(prefix);
+
+  const qtyIn = document.createElement("input");
+  qtyIn.type = "number"; qtyIn.min = "1"; qtyIn.value = "1";
+  qtyIn.oninput = () => updateCart(prefix);
+
+  const rm = document.createElement("button");
+  rm.className = "remove-btn"; rm.innerHTML = "×";
+  rm.onclick = () => { div.remove(); updateCart(prefix); };
+
+  div.appendChild(catSel);
+  div.appendChild(itemSel);
+  div.appendChild(qtyIn);
+  div.appendChild(rm);
+  container.appendChild(div);
+  updateCart(prefix);
+}
+
+function updateCart(prefix) {
+  const lines = document.getElementById(prefix+"-lines").querySelectorAll(".item-line");
+  const cart = document.getElementById(prefix+"-cart");
+  const cartItems = document.getElementById(prefix+"-cart-items");
+  const picked = [];
+  lines.forEach(line => {
+    const sels = line.querySelectorAll("select");
+    const catSel = sels[0]; const itemSel = sels[1];
+    const qty = parseInt(line.querySelector("input").value) || 1;
+    if (itemSel.value) {
+      const opt = itemSel.options[itemSel.selectedIndex];
+      picked.push({ name: opt.getAttribute("data-name"), qty, cat: catSel.value });
+    }
+  });
+  if (!picked.length) { cart.style.display = "none"; return; }
+  cart.style.display = "block";
+  cartItems.innerHTML = picked.map(p =>
+    `<div class="cart-item">${p.name} <span>${p.qty} × — ${p.cat}</span></div>`
+  ).join("");
+}
+
+function getLines(prefix) {
+  const lines = document.getElementById(prefix+"-lines").querySelectorAll(".item-line");
+  const items = [];
+  lines.forEach(line => {
+    const sels = line.querySelectorAll("select");
+    const catSel = sels[0]; const itemSel = sels[1];
+    const qty = parseInt(line.querySelector("input").value) || 1;
+    if (itemSel.value) {
+      const opt = itemSel.options[itemSel.selectedIndex];
+      items.push({
+        id: itemSel.value,
+        name: opt.getAttribute("data-name"),
+        stock: parseInt(opt.getAttribute("data-stock")),
+        category: catSel.value,
+        qty
+      });
+    }
+  });
+  return items;
+}
+
+function showMsg(id, text, dur=3000) {
+  const el = document.getElementById(id);
+  if(text) el.textContent = text;
+  el.style.display = "block";
+  if(dur) setTimeout(() => el.style.display="none", dur);
+}
+
+async function submitCheckout() {
+  const name = document.getElementById("co-name").value.trim();
+  const items = getLines("co");
+  const notes = document.getElementById("co-notes").value;
+  if (!name) { showMsg("co-err","Please enter your name."); return; }
+  if (!items.length) { showMsg("co-err","Please add at least one item."); return; }
+  for (const it of items) {
+    if (it.qty > it.stock) { showMsg("co-err",`Not enough stock for "${it.name}". Only ${it.stock} available.`); return; }
+  }
+  try {
+    const cats = [...new Set(items.map(i=>i.category))].join(", ");
+    await sb("transactions","POST",{ type:"checkout", person_name:name, category:cats, items:items.map(i=>({name:i.name,qty:i.qty,category:i.category})), notes });
+    for (const it of items) {
+      const cached = catalogCache.find(c=>c.id===it.id);
+      if(cached) await sb("catalog","PATCH",{qty: cached.qty - it.qty},`?id=eq.${it.id}`);
+    }
+    await loadCatalog();
+    document.getElementById("co-name").value="";
+    document.getElementById("co-notes").value="";
+    document.getElementById("co-lines").innerHTML="";
+    document.getElementById("co-cart").style.display="none";
+    addLine("co");
+    showMsg("co-success","Items checked out successfully!");
+  } catch(e) { showMsg("co-err","Error: "+e.message); }
+}
+
+// ── RETURN FLOW ──────────────────────────────────────────────
+// allReturnItems: flat list of every outstanding item across all checkouts
+// Each entry: { key, name, category, qty, checkedOutDate, personName }
+let allReturnItems = [];
+
+async function lookupCheckouts() {
+  const name = document.getElementById("ret-name").value.trim();
+  if (!name) { showMsg("ret-err","Please enter your name.",3000); return; }
+  document.getElementById("ret-err").style.display = "none";
+
+  const resultsEl  = document.getElementById("ret-results");
+  const groupsEl   = document.getElementById("ret-cat-groups");
+  const emptyEl    = document.getElementById("ret-empty");
+  const submitArea = document.getElementById("ret-submit-area");
+
+  groupsEl.innerHTML  = '<div class="loading">Looking up checkouts…</div>';
+  resultsEl.style.display = "block";
+  emptyEl.style.display   = "none";
+  submitArea.style.display = "none";
+  allReturnItems = [];
+
+  try {
+    const checkouts = await sb("transactions","GET",null,
+      `?type=eq.checkout&person_name=ilike.${encodeURIComponent("*"+name+"*")}&order=created_at.desc&limit=100`);
+    const returns = await sb("transactions","GET",null,
+      `?type=eq.return&person_name=ilike.${encodeURIComponent("*"+name+"*")}&order=created_at.desc&limit=200`);
+
+    // tally returned qty per item name
+    const returnedQty = {};
+    returns.forEach(r => (r.items||[]).forEach(it => {
+      returnedQty[it.name] = (returnedQty[it.name]||0) + (it.qty||1);
+    }));
+
+    // collect outstanding items per checkout
+    checkouts.forEach(co => {
+      const d = new Date(co.created_at);
+      const ds = d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"}) + " " +
+                 d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+      (co.items||[]).forEach(it => {
+        const alreadyRet = returnedQty[it.name] || 0;
+        const stillOut   = Math.max(0, (it.qty||1) - alreadyRet);
+        returnedQty[it.name] = Math.max(0, alreadyRet - (it.qty||1));
+        if (stillOut > 0) {
+          // unique key so same item from different checkouts is separate
+          const key = `${co.id}__${it.name}__${it.category||""}`;
+          allReturnItems.push({
+            key,
+            name: it.name,
+            category: it.category || "Miscellaneous",
+            qty: stillOut,
+            date: ds,
+            personName: co.person_name
+          });
+        }
+      });
+    });
+
+    if (!allReturnItems.length) {
+      groupsEl.innerHTML = "";
+      emptyEl.style.display = "block";
+      return;
+    }
+
+    renderReturnChecklist();
+
+  } catch(e) {
+    groupsEl.innerHTML = "";
+    showMsg("ret-err","Error: "+e.message, 5000);
+  }
+}
+
+function renderReturnChecklist() {
+  const groupsEl = document.getElementById("ret-cat-groups");
+  const categories = [...new Set(allReturnItems.map(i=>i.category))].sort();
+
+  groupsEl.innerHTML = categories.map(cat => {
+    const items = allReturnItems.filter(i=>i.category===cat);
+    const rowsHtml = items.map(it => `
+      <div class="ret-check-row" onclick="toggleReturnItem('${it.key}')" id="row-${CSS.escape(it.key)}">
+        <div class="ret-check-box" id="chk-${CSS.escape(it.key)}"></div>
+        <div class="ret-item-info">
+          <div class="ret-item-name">${it.name}</div>
+          <div class="ret-item-sub">${it.qty} unit${it.qty>1?"s":""} · checked out ${it.date}</div>
+        </div>
+      </div>`).join("");
+
+    return `
+      <div class="ret-cat-group">
+        <div class="ret-cat-header" onclick="toggleCatGroup('${cat}')">
+          <div class="ret-cat-title">
+            ${cat}
+            <span class="ret-cat-count zero" id="cat-count-${cat}">0</span>
+          </div>
+          <span class="ret-cat-chevron" id="chev-${cat}">▼</span>
+        </div>
+        <div class="ret-cat-body open" id="catbody-${cat}">
+          ${rowsHtml}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function toggleCatGroup(cat) {
+  const body = document.getElementById("catbody-"+cat);
+  const chev = document.getElementById("chev-"+cat);
+  body.classList.toggle("open");
+  chev.classList.toggle("open");
+}
+
+function toggleReturnItem(key) {
+  const item = allReturnItems.find(i=>i.key===key);
+  if (!item) return;
+  item.selected = !item.selected;
+
+  const chk = document.getElementById("chk-"+CSS.escape(key));
+  chk && chk.classList.toggle("checked", item.selected);
+
+  updateReturnSummary();
+}
+
+function updateReturnSummary() {
+  const selected = allReturnItems.filter(i=>i.selected);
+  const submitArea = document.getElementById("ret-submit-area");
+  const summaryList = document.getElementById("ret-summary-list");
+
+  // update per-category badges
+  const categories = [...new Set(allReturnItems.map(i=>i.category))];
+  categories.forEach(cat => {
+    const n = allReturnItems.filter(i=>i.category===cat && i.selected).length;
+    const el = document.getElementById("cat-count-"+cat);
+    if (el) {
+      el.textContent = n;
+      el.classList.toggle("zero", n===0);
+    }
+  });
+
+  if (!selected.length) { submitArea.style.display="none"; return; }
+
+  submitArea.style.display = "block";
+  summaryList.innerHTML = selected.map(it =>
+    `<div class="ret-summary-item">${it.name} <span>${it.qty}× · ${it.category}</span></div>`
+  ).join("");
+}
+
+async function submitSelectedReturn() {
+  const selected = allReturnItems.filter(i=>i.selected);
+  if (!selected.length) return;
+
+  const personName = selected[0].personName;
+  const btn = document.querySelector("#ret-submit-area .btn-primary");
+  btn.disabled = true; btn.textContent = "Returning…";
+  document.getElementById("ret-submit-err").style.display = "none";
+
+  try {
+    await loadCatalog();
+    const cats = [...new Set(selected.map(i=>i.category))].join(", ");
+    await sb("transactions","POST",{
+      type:"return",
+      person_name: personName,
+      category: cats,
+      items: selected.map(i=>({name:i.name, qty:i.qty, category:i.category})),
+      notes:"Returned via Return tab"
+    });
+
+    for (const it of selected) {
+      const cached = catalogCache.find(c=>c.name===it.name && c.category===it.category)
+                  || catalogCache.find(c=>c.name===it.name);
+      if (cached) {
+        await sb("catalog","PATCH",{qty: cached.qty+it.qty},`?id=eq.${cached.id}`);
+        cached.qty += it.qty;
+      }
+    }
+    await loadCatalog();
+
+    // Remove returned items from list + refresh UI
+    selected.forEach(it => {
+      const idx = allReturnItems.findIndex(i=>i.key===it.key);
+      if (idx>-1) allReturnItems.splice(idx,1);
+    });
+
+    showMsg("ret-success","Items returned successfully!");
+    btn.disabled=false; btn.textContent="↩ Return selected items";
+
+    if (!allReturnItems.length) {
+      document.getElementById("ret-cat-groups").innerHTML="";
+      document.getElementById("ret-empty").style.display="block";
+      document.getElementById("ret-empty").textContent="All done — no more outstanding items. ✓";
+      document.getElementById("ret-submit-area").style.display="none";
+    } else {
+      renderReturnChecklist();
+      updateReturnSummary();
+    }
+
+  } catch(e) {
+    btn.disabled=false; btn.textContent="↩ Return selected items";
+    const err = document.getElementById("ret-submit-err");
+    err.textContent="Error: "+e.message; err.style.display="block";
+  }
+}
+
+function openAlertModal() { document.getElementById("alert-modal").style.display="flex"; }
+function closeAlertModal() {
+  document.getElementById("alert-modal").style.display="none";
+  document.getElementById("al-name").value="";
+  document.getElementById("al-cat").value="";
+  document.getElementById("al-msg").value="";
+  document.getElementById("al-success").style.display="none";
+}
+async function submitAlert() {
+  const name = document.getElementById("al-name").value.trim();
+  const msg = document.getElementById("al-msg").value.trim();
+  const cat = document.getElementById("al-cat").value;
+  if(!name||!msg) { alert("Please fill in your name and message."); return; }
+  try {
+    await sb("alerts","POST",{person_name:name,category:cat||null,message:msg});
+    showMsg("al-success","Report sent!",0);
+    setTimeout(closeAlertModal,2000);
+  } catch(e) { alert("Error: "+e.message); }
+}
+
+function unlockAdmin() {
+  if(document.getElementById("admin-pass").value===PASS) {
+    document.getElementById("admin-lock").style.display="none";
+    document.getElementById("admin-dash").style.display="block";
+    renderCatalog();
+  } else { showMsg("pass-err","Wrong password.",3000); }
+}
+
+async function addCatalogItem() {
+  const cat = document.getElementById("new-cat").value;
+  const name = document.getElementById("new-name").value.trim();
+  const qty = parseInt(document.getElementById("new-qty").value)||0;
+  if(!name) { showMsg("cat-err","Please enter an item name."); return; }
+  try {
+    await sb("catalog","POST",{category:cat,name,qty});
+    await loadCatalog();
+    document.getElementById("new-name").value="";
+    document.getElementById("new-qty").value="10";
+    showMsg("cat-success","Item added successfully!");
+    renderCatalog();
+  } catch(e) { showMsg("cat-err","Error: "+e.message); }
+}
+
+async function deleteCatalogItem(id) {
+  if(!confirm("Delete this item?")) return;
+  await sb("catalog","DELETE",null,`?id=eq.${id}`);
+  await loadCatalog();
+  renderCatalog();
+}
+
+async function updateQty(id, val) {
+  await sb("catalog","PATCH",{qty:val},`?id=eq.${id}`);
+  await loadCatalog();
+}
+
+function renderCatalog() {
+  const list = document.getElementById("catalog-list");
+  if(!catalogCache.length) { list.innerHTML='<div class="empty">No items yet. Add your first item above.</div>'; return; }
+  let html="";
+  ["Stationery","Charts","Miscellaneous"].forEach(cat => {
+    const items = catalogCache.filter(i=>i.category===cat);
+    if(!items.length) return;
+    html += `<div class="cat-label">${cat}</div>`;
+    items.forEach(it => {
+      html += `<div class="catalog-item">
+        <div style="font-size:13px;font-weight:500">${it.name}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="number" value="${it.qty}" min="0" style="width:65px;text-align:center;padding:6px 8px" onchange="updateQty('${it.id}',parseInt(this.value)||0)" />
+          <button class="btn btn-sm btn-danger" onclick="deleteCatalogItem('${it.id}')">Delete</button>
+        </div>
+      </div>`;
+    });
+  });
+  list.innerHTML = html;
+}
+
+function renderStock() {
+  const list = document.getElementById("stock-list");
+  const stats = document.getElementById("stock-stats");
+  const total = catalogCache.length;
+  const low = catalogCache.filter(i=>i.qty<=3&&i.qty>0).length;
+  const zero = catalogCache.filter(i=>i.qty===0).length;
+  stats.innerHTML = `
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Total items</div></div>
+    <div class="stat"><div class="stat-num" style="color:#8a6000">${low}</div><div class="stat-label">Low stock</div></div>
+    <div class="stat"><div class="stat-num" style="color:#c0392b">${zero}</div><div class="stat-label">Out of stock</div></div>
+  `;
+  if(!catalogCache.length) { list.innerHTML='<div class="empty">No items in catalog yet.</div>'; return; }
+  let html="";
+  ["Stationery","Charts","Miscellaneous"].forEach(cat => {
+    const items = catalogCache.filter(i=>i.category===cat);
+    if(!items.length) return;
+    html += `<div class="cat-label">${cat}</div>`;
+    items.forEach(it => {
+      const cls = it.qty===0?"low":it.qty<=3?"low":"ok";
+      html += `<div class="stock-row"><div style="font-size:13px;font-weight:500">${it.name}</div><div class="stock-qty ${cls}" style="font-size:15px;font-weight:700">${it.qty}</div></div>`;
+    });
+  });
+  list.innerHTML = html;
+}
+
+async function loadTxns() {
+  txnsCache = await sb("transactions","GET",null,"?order=created_at.desc&limit=200");
+  renderTxns();
+}
+
+function renderTxns() {
+  const fType = document.getElementById("f-type").value;
+  const fCat = document.getElementById("f-cat").value;
+  let filtered = txnsCache.filter(t => (!fType||t.type===fType) && (!fCat||t.category.includes(fCat)));
+  const stats = document.getElementById("txn-stats");
+  stats.innerHTML = `
+    <div class="stat"><div class="stat-num">${txnsCache.length}</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-num">${txnsCache.filter(t=>t.type==="checkout").length}</div><div class="stat-label">Checkouts</div></div>
+    <div class="stat"><div class="stat-num">${txnsCache.filter(t=>t.type==="return").length}</div><div class="stat-label">Returns</div></div>
+  `;
+  const body = document.getElementById("txn-body");
+  const empty = document.getElementById("txn-empty");
+  if(!filtered.length) { body.innerHTML=""; empty.style.display="block"; return; }
+  empty.style.display="none";
+  body.innerHTML = filtered.map(t => {
+    const d = new Date(t.created_at);
+    const ds = d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+    const items = (t.items||[]).map(i=>`${i.qty}× ${i.name} <span style="color:#aaa;font-size:11px">(${i.category||""})</span>`).join("<br>");
+    const badge = t.type==="checkout"?`<span class="badge badge-out">out</span>`:`<span class="badge badge-ret">in</span>`;
+    return `<tr><td>${badge}</td><td style="font-size:13px">${t.person_name}</td><td style="font-size:12px">${items}${t.notes?`<br><span style="color:#aaa">${t.notes}</span>`:""}</td><td style="color:#aaa;font-size:11px;white-space:nowrap">${ds}</td></tr>`;
+  }).join("");
+}
+
+async function renderAlerts() {
+  const list = document.getElementById("alerts-list");
+  try {
+    const data = await sb("alerts","GET",null,"?order=created_at.desc&resolved=eq.false");
+    if(!data.length) { list.innerHTML='<div class="card"><div class="empty">No alerts. All good!</div></div>'; return; }
+    list.innerHTML = data.map(a => {
+      const d = new Date(a.created_at);
+      const ds = d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"})+" "+d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+      return `<div class="alert-row">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div>
+            <div style="font-size:13px;font-weight:600">${a.person_name}${a.category?` <span style="font-size:11px;color:#aaa">· ${a.category}</span>`:""}</div>
+            <div style="font-size:12px;color:#666;margin-top:4px">${a.message}</div>
+            <div style="font-size:11px;color:#aaa;margin-top:4px">${ds}</div>
+          </div>
+          <button class="btn btn-sm" onclick="resolveAlert('${a.id}')">Resolve</button>
+        </div>
+      </div>`;
+    }).join("");
+  } catch(e) { list.innerHTML='<div class="card"><div class="empty">Error loading alerts.</div></div>'; }
+}
+
+async function resolveAlert(id) {
+  await sb("alerts","PATCH",{resolved:true},`?id=eq.${id}`);
+  renderAlerts();
+}
+
+async function init() {
+  await loadCatalog();
+  addLine("co");
+}
+init();
+</script>
+</body>
+</html>
